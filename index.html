@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <title>NPMTokenExit — Offline npm Feb 28, 2027 Bypass-2FA Token &amp; OIDC CI Workflow Auditor</title>
+  <meta name="description" content="npm is targeting Feb 28, 2027 to revoke bypass-2FA granular access tokens with direct publish permissions. Audit your GitHub Actions YAML and .npmrc 100% offline and generate Trusted Publishing (OIDC) or staged-publish checklists.">
+  <meta property="og:title" content="NPMTokenExit — Offline npm Feb 28, 2027 Bypass-2FA Token &amp; OIDC CI Workflow Auditor">
+  <meta property="og:description" content="npm is targeting Feb 28, 2027 to revoke bypass-2FA granular access tokens with direct publish permissions. Audit your GitHub Actions YAML and .npmrc 100% offline and generate Trusted Publishing (OIDC) or staged-publish checklists.">
+  <meta property="og:image" content="assets/og-image.png">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">
+        <span>NPMTokenExit</span>
+        <span class="badge">Target: Feb 28, 2027</span>
+        <span class="badge ok">100% Offline &bull; Zero Upload</span>
+      </div>
+      <div class="small">Strict CSP <code>connect-src 'none'</code> &bull; Secrets never leave your browser</div>
+    </div>
+
+    <h1>Audit CI Workflows Before npm Targets Feb 28, 2027 for Bypass-2FA Publish Tokens</h1>
+    <p class="lead">
+      Per GitHub's <strong>2026-12-14 changelog</strong> (updating earlier July/Sept 2026 estimates of Jan 2027), npm is <strong>targeting February 28, 2027</strong> to stop direct publishing with granular access tokens (GATs) that bypass 2FA and automatically invalidate all bypass-2FA GATs with direct publish permissions.
+      Scan your GitHub Actions YAML and <code>.npmrc</code> files <strong>100% offline</strong>—without over-flagging read-only <code>NPM_TOKEN</code> secrets—and generate clean <strong>OIDC Trusted Publishing</strong> or <strong>new staged-publishing GAT</strong> migration checklists.
+    </p>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab-scan">1. Offline Workflow &amp; .npmrc Scanner</button>
+      <button class="tab-btn" data-tab="tab-cls">2. Token Scope &amp; Migration Path</button>
+      <button class="tab-btn" data-tab="tab-oidc">3. OIDC YAML &amp; Staged Publishing Guide</button>
+      <button class="tab-btn" data-tab="tab-pro">4. Pro Offline Pack ($19)</button>
+    </div>
+
+    <section id="tab-scan" class="tab-panel active">
+      <div class="card">
+        <h2>Step 1: Scan Local CI Workflows &amp; <code>.npmrc</code> Files</h2>
+        <p class="muted">
+          Drop GitHub Actions workflows (<code>.yml</code>/<code>.yaml</code>) or <code>.npmrc</code> files locally.
+          We distinguish publish workflows missing <code>id-token: write</code> from read-only token usages—because <strong>not every secret named <code>NPM_TOKEN</code> is a bypass-2FA direct-publish GAT</strong>.
+        </p>
+
+        <div class="grid grid-2">
+          <div>
+            <label for="fileInput">Upload Local .yml / .yaml / .npmrc / package.json Files (Zero Upload)</label>
+            <input id="fileInput" type="file" multiple accept=".yml,.yaml,.npmrc,.json,.txt,.sh">
+            <div class="small" id="fileCountNote" style="margin-top:6px;">No local files staged yet.</div>
+          </div>
+          <div>
+            <label>Or Load a Synthetic Sample (example.invalid)</label>
+            <div class="btn-row" style="margin-top:0;">
+              <button class="secondary" id="btnSampleGha" type="button">Legacy NPM_TOKEN Workflow</button>
+              <button class="secondary" id="btnSampleNpmrc" type="button">Static .npmrc Sample</button>
+              <button class="secondary" id="btnSampleOidc" type="button">OIDC-Ready Workflow</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <label for="pasteCode">Paste Workflow YAML or .npmrc Content</label>
+          <textarea id="pasteCode" placeholder="Paste your .github/workflows/release.yml or .npmrc here..."></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnScan" type="button">Audit Offline Now</button>
+          <button class="secondary" id="btnExportCsv" type="button">Export Findings CSV (Free: top 5)</button>
+          <button class="secondary" id="btnExportRunbook" type="button">Export Migration Runbook .md (Pro)</button>
+          <button class="secondary" id="btnExportIcs" type="button">Export Feb 28 .ics Calendar (Pro)</button>
+        </div>
+
+        <div id="scanSummary" style="margin-top:14px;"></div>
+
+        <h3>File Readiness Overview</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Publish Command</th>
+              <th>OIDC Permission</th>
+              <th>Static Token Env</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="fileStatusBody"></tbody>
+        </table>
+
+        <h3 style="margin-top:18px;">Line-by-Line Verification Items</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Location</th>
+              <th>Category</th>
+              <th>Action Needed</th>
+              <th>Matched Line</th>
+            </tr>
+          </thead>
+          <tbody id="scanTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-cls" class="tab-panel">
+      <div class="card">
+        <h2>Step 2: Classify Your Token &amp; Choose Your Migration Path</h2>
+        <div class="grid grid-3">
+          <div>
+            <label for="publishMode">Current Release Flow</label>
+            <select id="publishMode">
+              <option value="ci_auto">Automated CI/CD (GitHub Actions / GitLab)</option>
+              <option value="manual_cli">Manual Maintainer CLI (npm publish)</option>
+            </select>
+          </div>
+          <div>
+            <label for="tokenType">Actual Token Type on npmjs.com</label>
+            <select id="tokenType">
+              <option value="bypass_2fa_direct_gat">Bypass-2FA GAT with Direct Publish Permission</option>
+              <option value="unknown_npm_token">Unknown NPM_TOKEN (Have not checked npmjs.com yet)</option>
+              <option value="read_only_token">Read-Only / Private Package Install Token</option>
+              <option value="oidc_or_2fa">Already OIDC Trusted Publishing / Manual 2FA</option>
+            </select>
+          </div>
+          <div>
+            <label for="targetPath">Preferred Target Architecture</label>
+            <select id="targetPath">
+              <option value="oidc_trusted">CI Trusted Publishing (OIDC) — Recommended</option>
+              <option value="staged_new_gat">Staged Publishing (NEW bypass-2FA GAT + Maintainer 2FA Approval)</option>
+              <option value="manual_2fa">Manual Maintainer Publish with 2FA</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="classifierAlert" class="alert danger" style="margin-top:16px;">
+          <strong id="clsHeadline"></strong>
+          <div id="clsDetail" style="margin-top:6px;"></div>
+        </div>
+        <div class="alert ok">
+          <strong>Next Step:</strong> <span id="clsNextStep"></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-oidc" class="tab-panel">
+      <div class="card">
+        <h2>Step 3: OIDC Trusted Publishing YAML Generator &amp; Staged Publishing Caveat</h2>
+        <div class="grid grid-3">
+          <div>
+            <label for="pkgName">npm Package Name</label>
+            <input id="pkgName" type="text" value="@acme-example/sdk">
+          </div>
+          <div>
+            <label for="repoSlug">GitHub Repository (org/repo)</label>
+            <input id="repoSlug" type="text" value="acme-example/sdk">
+          </div>
+          <div>
+            <label for="workflowFile">Workflow Filename</label>
+            <input id="workflowFile" type="text" value="release.yml">
+          </div>
+        </div>
+        <pre id="oidcSnippet"></pre>
+
+        <div class="alert warn" style="margin-top:16px;">
+          <strong>Staged Publishing Warning (Do Not Reuse Old Revoked GATs):</strong>
+          If your CI cannot use OIDC Trusted Publishing, npm's official path is to create a <strong>new</strong> bypass-2FA GAT scoped for staged publishing and require a maintainer to approve each release with 2FA. Do not assume an existing direct-publish GAT will keep working for staged publishing after it is invalidated.
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-pro" class="tab-panel">
+      <div class="pro-box">
+        <h2>NPMTokenExit Pro Offline Pack — $19 One-Time</h2>
+        <p class="muted">
+          Standalone 100% offline ZIP bundle pre-unlocked for multi-file/monorepo batch CI scanning, unlimited CSV audit export, Release Engineering Markdown migration runbook, and the Feb 28, 2027 target-date <code>.ics</code> calendar reminder (T-21d &amp; T-7d alarms).
+        </p>
+        <div id="proStatus" style="margin-bottom:12px;"><span class="badge">Free Mode Active</span></div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; max-width:460px;">
+          <input id="proCode" type="text" placeholder="Enter unlock code (NPMEXIT-PRO-XXXX)" style="flex:1;">
+          <button id="btnUnlock" type="button">Unlock Pro</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <strong>Disclaimer:</strong> NPMTokenExit is an independent, 100% offline utility not affiliated with npm, Inc. or GitHub, Inc. Dates reflect GitHub's 2026-12-14 changelog targeting February 28, 2027 (updated from earlier July/Sept 2026 notices). Always verify your token's exact permissions on npmjs.com.
+    </footer>
+  </div>
+  <script src="assets/affiliates.js"></script>
+  <script src="assets/npmtokenexit.js"></script>
+</body>
+</html>
