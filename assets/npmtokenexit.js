@@ -2,7 +2,7 @@
   'use strict';
 
   const STATE = {
-    isPro: false,
+    isPro: (typeof window !== "undefined" && !!window.NPM_TOKEN_EXIT_CONFIG && window.NPM_TOKEN_EXIT_CONFIG.offlinePro === true),
     proPriceUsd: 19,
     checkoutUrl: '',
     unlockPrefix: 'NPMEXIT-PRO-',
@@ -313,20 +313,6 @@
     });
   }
 
-  function unlockPro(code) {
-    const clean = (code || '').trim().toUpperCase();
-    if (clean.startsWith(STATE.unlockPrefix) && clean.length >= STATE.unlockPrefix.length + 4) {
-      STATE.isPro = true;
-      if (typeof document !== 'undefined') {
-        el('proStatus').innerHTML = '<span class="badge ok">PRO UNLOCKED</span> Multi-file batch scan, unlimited CSV, Markdown runbook &amp; Feb 28 .ics enabled.';
-      }
-      return true;
-    }
-    if (typeof document !== 'undefined') {
-      el('proStatus').innerHTML = '<span class="badge danger">Invalid code</span> Expected format: <code>NPMEXIT-PRO-XXXX</code>';
-    }
-    return false;
-  }
 
   function initDom() {
     if (typeof document === 'undefined') return;
@@ -383,7 +369,7 @@
 
     el('btnExportRunbook').addEventListener('click', () => {
       if (!STATE.isPro) {
-        alert('Unlock NPMTokenExit Pro (NPMEXIT-PRO-XXXX) to export the Release Engineering Markdown runbook.');
+        alert('Unlock NPMTokenExit Pro (offline package) to export the Release Engineering Markdown runbook.');
         return;
       }
       const cls = classifyMigration(el('publishMode').value, el('tokenType').value, el('targetPath').value);
@@ -407,24 +393,51 @@
 
     el('btnExportIcs').addEventListener('click', () => {
       if (!STATE.isPro) {
-        alert('Unlock NPMTokenExit Pro (NPMEXIT-PRO-XXXX) to export the Feb 28, 2027 .ics calendar reminder.');
+        alert('Unlock NPMTokenExit Pro (offline package) to export the Feb 28, 2027 .ics calendar reminder.');
         return;
       }
       downloadBlob('npm-gat-feb28-2027-target.ics', generateIcs(), 'text/calendar;charset=utf-8');
     });
 
-    el('btnUnlock').addEventListener('click', () => unlockPro(el('proCode').value));
 
-    if (STATE.isPro) {
-      el('proStatus').innerHTML = '<span class="badge ok">PRO OFFLINE EDITION</span> Multi-file batch scan, unlimited CSV, Markdown runbook &amp; Feb 28 .ics pre-unlocked.';
-    }
 
     renderClassifier();
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { SAMPLES, classifyMigration, scanWorkflowFiles, generateOidcSnippet, generateIcs, unlockPro, STATE };
+    module.exports = { SAMPLES, classifyMigration, scanWorkflowFiles, generateOidcSnippet, generateIcs,  STATE };
   } else {
     window.addEventListener('DOMContentLoaded', initDom);
   }
+})();
+
+;(function () {
+  function renderProPurchase() {
+    var cfg = window.NPM_TOKEN_EXIT_CONFIG || {};
+    var box = document.getElementById("pro-purchase");
+    if (!box) return;
+    var price = cfg.proPriceLabel || ("$" + (cfg.proPriceUsd || cfg.priceUsd));
+    if (!/one[ -]?time/i.test(price)) price += " one-time";
+    document.getElementById("pro-purchase-price").textContent = price;
+    var target = document.getElementById("pro-checkout");
+    target.textContent = "";
+    var url = typeof cfg.checkoutUrl === "string" ? cfg.checkoutUrl.trim() : "";
+    if (url && /^https:\/\//i.test(url)) {
+      var link = document.createElement("a");
+      link.id = "pro-get-link";
+      link.className = "btn";
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Get Pro";
+      target.appendChild(link);
+    } else {
+      target.textContent = "Coming soon on SellApp";
+    }
+    if (cfg.offlinePro === true) {
+      target.textContent = "You are using the Pro offline package.";
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderProPurchase);
+  else renderProPurchase();
 })();
